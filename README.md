@@ -1,55 +1,144 @@
 # RAG-Powered Emergency Response System
 
-A professional, high-performance Retrieval-Augmented Generation (RAG) system designed to provide immediate, documented instructions for emergency response and first aid.
+Retrieval-Augmented Generation (RAG) application for emergency response and first-aid guidance. The app reads local markdown documents, builds a FAISS vector index, and answers questions using Google Gemini with source-backed context.
 
 ## Features
 
-- **Bilingual Support**: Specifically tuned for English and Albanian emergency documentation.
-- **State-of-the-Art RAG**: Uses Google Gemini for embeddings and LLM generation.
-- **Fast Retrieval**: Powered by FAISS for lightning-fast similarity search.
-- **Session Memory**: Maintains conversation context for follow-up questions.
-- **Premium UI**: Modern, responsive dark-mode interface with glassmorphism aesthetics.
-- **Source Transparency**: Every answer includes the source documents used for generation.
+- English and Albanian emergency-response support
+- Google Gemini embeddings and response generation
+- FAISS-based semantic search
+- Session memory for follow-up questions
+- Flask API with a simple web interface
+- Source-aware answers based on documents in `data/`
 
 ## Project Structure
 
 ```text
-├── app/                  # Backend Flask application
-│   ├── routes/           # API endpoints
-│   ├── services/         # Core RAG logic (Embedder, Retriever, Generator)
-│   └── utils/            # Document loading and chunking utilities
-├── data/                 # Raw markdown documents
-├── frontend/             # UI Templates and Static files
-├── scripts/              # Ingestion pipeline scripts
-├── vector_store/         # FAISS index and metadata
-├── run.py                # Application entry point
-└── requirements.txt      # Python dependencies
+.
+|-- app/                 # Flask backend
+|   |-- routes/          # API endpoints
+|   |-- services/        # RAG, retrieval, generation, memory
+|   `-- utils/           # Document loading and chunking
+|-- data/                # Local markdown documents, ignored by Git
+|-- frontend/            # HTML, CSS, and JavaScript UI
+|-- scripts/             # Ingestion scripts
+|-- vector_store/        # Generated FAISS index, ignored by Git
+|-- run.py               # Application entry point
+|-- requirements.txt     # Python dependencies
+`-- .env.example         # Environment variable template
 ```
 
-## Setup Instructions
+## Requirements
 
-### 1. Install Dependencies
+- Python 3.10+
+- Google AI / Gemini API key
+
+## Setup
+
+Create and activate a virtual environment:
+
+```bash
+python -m venv venv
+```
+
+Windows PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+Linux, macOS, or WSL:
+
+```bash
+source venv/bin/activate
+```
+
+Install dependencies:
+
 ```bash
 pip install -r requirements.txt
 ```
 
-### 2. Configure Environment
-Create a `.env` file based on `.env.example` and add your Google API Key:
-```env
-GOOGLE_API_KEY=your_actual_key_here
+Create your local environment file:
+
+```bash
+cp .env.example .env
 ```
 
-### 3. Build the Vector Index
-Run the ingestion script to process the documents in the `data/` folder:
+On Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Then edit `.env` and set your API key:
+
+```env
+GOOGLE_API_KEY=your_google_api_key_here
+```
+
+## Prepare Documents
+
+Add emergency-response markdown files inside `data/`.
+
+The `data/` folder is ignored by Git, so local knowledge-base files will not be committed accidentally.
+
+## Build the Vector Index
+
+Run ingestion after adding or changing documents:
+
 ```bash
 python scripts/ingest.py
 ```
 
-### 4. Run the Application
+This creates the FAISS index and metadata inside `vector_store/`.
+
+## Run the App
+
 ```bash
 python run.py
 ```
-Access the system at `http://localhost:5000`.
 
-## Documentation
-The system is grounded in official emergency procedures. It will only answer based on the provided context to ensure safety and accuracy.
+Open:
+
+```text
+http://localhost:5000
+```
+
+## API Endpoints
+
+Health check:
+
+```http
+GET /api/health
+```
+
+Ask a question:
+
+```http
+POST /api/ask
+Content-Type: application/json
+
+{
+  "question": "What should I do during a kitchen fire?",
+  "session_id": "demo-session",
+  "top_k": 5
+}
+```
+
+Clear a chat session:
+
+```http
+POST /api/clear
+Content-Type: application/json
+
+{
+  "session_id": "demo-session"
+}
+```
+
+## Notes
+
+- `.env`, `data/`, `venv/`, and `vector_store/` are ignored by Git.
+- Re-run `python scripts/ingest.py` whenever the documents in `data/` change.
+- The system should be used as an informational assistant, not as a replacement for emergency services or professional medical advice.

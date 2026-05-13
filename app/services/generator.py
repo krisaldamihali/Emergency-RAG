@@ -1,3 +1,5 @@
+import unicodedata
+
 import google.generativeai as genai
 from app.config import GOOGLE_API_KEY, LLM_MODEL
 
@@ -114,15 +116,33 @@ def _is_unclear_answer(answer: str) -> bool:
 
 
 def _is_generic_answer(answer: str) -> bool:
-    normalized = answer.strip().lower()
+    normalized = _normalize_topic_text(answer.strip().lower())
+    normalized = "".join(
+        char for char in unicodedata.normalize("NFKD", normalized)
+        if not unicodedata.combining(char)
+    )
     generic_phrases = (
         "stay calm and assess the situation",
         "evaluate hazards and identify risks",
+        "evaluate hazards",
+        "avoid dangerous areas",
+        "provide first aid if required",
+        "assist affected civilians",
+        "coordinate with emergency responders",
+        "follow official emergency instructions",
         "prepare essential emergency supplies",
         "document emergency actions",
         "humanitarian operations should prioritize",
+        "qendroni qete",
+        "vleresoni situaten",
+        "vleresoni rreziqet",
+        "shmangni zonat e rrezikshme",
+        "jipni ndihmen e pare nese kerkohet",
+        "kontaktoni sherbimet e urgjences",
+        "ndiqni udhezimet zyrtare",
+        "pergatisni furnizime thelbesore",
     )
-    return sum(phrase in normalized for phrase in generic_phrases) >= 3
+    return sum(phrase in normalized for phrase in generic_phrases) >= 2
 
 
 def _fallback_answer_from_chunks(question: str, chunks: list[dict]) -> str:
@@ -146,10 +166,17 @@ def _topic_answer_from_sources(question: str, chunks: list[dict]) -> str | None:
         return None
 
     title, actions = TOPIC_ACTIONS[topic]
-    return title + ":\n" + "\n".join(f"- {action}" for action in actions)
+    return title + ":\n" + "\n".join(
+        f"{index}. {action}" for index, action in enumerate(actions, 1)
+    )
 
 
 def _detect_topic(question: str, chunks: list[dict]) -> str | None:
+    question_text = _normalize_topic_text(question)
+    for topic, keywords in TOPIC_KEYWORDS.items():
+        if any(keyword in question_text for keyword in keywords):
+            return topic
+
     text = _normalize_topic_text(
         f"{question} {' '.join(chunk['filename'] + ' ' + chunk['title'] for chunk in chunks)}"
     )
@@ -316,18 +343,20 @@ TOPIC_ACTIONS = {
         "Avoid roads with heavy smoke or active fire and follow official routes.",
     ]),
     "severe_bleeding_response": ("Severe bleeding response", [
-        "Call emergency services immediately for heavy or uncontrolled bleeding.",
-        "Apply firm direct pressure with clean cloth, gauze, or a gloved hand.",
-        "Keep pressure constant; do not repeatedly remove the dressing.",
-        "If blood soaks through, add more dressing on top and continue pressure.",
-        "Help the person lie down, keep them warm, and watch for signs of shock.",
+        "Call emergency services immediately, especially after a car crash, heavy bleeding, dizziness, weakness, or signs of shock.",
+        "Apply firm direct pressure on the wound with clean cloth, gauze, or a gloved hand.",
+        "Keep pressure constant; do not repeatedly lift the dressing to check the wound.",
+        "If blood soaks through, add more cloth or gauze on top and continue pressing.",
+        "Help the person lie down, keep them warm, and raise the bleeding limb if there is no suspected fracture.",
+        "Do not remove embedded objects; press around the object and wait for emergency responders.",
     ]),
     "fracture_first_aid": ("Fracture first aid", [
-        "Keep the injured area still and supported in the position found.",
+        "Stop the activity and keep the injured area still in the position found.",
         "Do not try to straighten a deformed limb.",
-        "Apply a cold pack wrapped in cloth to reduce swelling.",
+        "Support or immobilize the area with padding, clothing, or a splint if you can do so without increasing pain.",
+        "Apply a cold pack wrapped in cloth for 15-20 minutes to reduce swelling.",
         "Remove rings or tight items before swelling increases.",
-        "Call emergency services for severe pain, deformity, open fracture, numbness, or poor circulation.",
+        "Call emergency services for severe pain, deformity, open fracture, numbness, blue or pale skin, heavy swelling, or if the person may be in shock.",
     ]),
     "cpr_steps": ("CPR steps", [
         "Call emergency services or ask a specific bystander to call.",

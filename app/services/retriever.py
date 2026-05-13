@@ -128,6 +128,9 @@ def _tokenize(text: str) -> list[str]:
         "burn": ["burn", "treatment", "first", "aid"],
         "djegie": ["djegie", "burn", "treatment"],
         "fracture": ["fracture", "sprain", "first", "aid"],
+        "fractured": ["fracture", "sprain", "first", "aid"],
+        "broken": ["fracture", "broken", "bone", "first", "aid"],
+        "bone": ["fracture", "broken", "bone", "first", "aid"],
         "sprain": ["sprain", "fracture", "first", "aid"],
         "cpr": ["cpr", "resuscitation", "breathing"],
         "refugee": ["refugee", "registration", "protection", "camp"],
@@ -167,6 +170,8 @@ def _topic_terms(text: str) -> set[str]:
         topics.update({"flood", "water", "evacuation"})
     if terms & {"fire", "zjarr", "smoke", "wildfire"}:
         topics.update({"fire", "smoke", "evacuation"})
+    if terms & {"fracture", "fractured", "broken", "bone", "sprain"}:
+        topics.update({"fracture", "broken", "bone", "sprain"})
     if terms & {"refugee", "refugjat", "registration", "protection", "camp", "shelter", "strehim"}:
         topics.update({"refugee", "registration", "protection", "camp", "shelter"})
     if terms & {"triage", "hospital", "infection", "pandemic", "outbreak", "medical"}:
